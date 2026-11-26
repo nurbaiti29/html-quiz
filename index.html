@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quiz Dasar HTML</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+  }
+  main {
+    width: 100%;
+    max-width: 560px;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 16px;
+    padding: 28px;
+  }
+  h1 { margin: 0 0 4px; font-size: 1.5rem; }
+  .sub { margin: 0 0 22px; color: #94a3b8; font-size: .925rem; }
+  .bar { height: 6px; background: #334155; border-radius: 999px; overflow: hidden; margin-bottom: 22px; }
+  .bar > i { display: block; height: 100%; width: 0; background: #38bdf8; transition: width .25s ease; }
+  fieldset { border: 0; padding: 0; margin: 0 0 18px; }
+  legend { font-weight: 600; margin-bottom: 12px; padding: 0; }
+  label {
+    display: block;
+    padding: 11px 14px;
+    margin-bottom: 8px;
+    border: 1px solid #334155;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  label:hover { border-color: #475569; }
+  label:has(input:checked) { border-color: #38bdf8; background: #0c4a6e33; }
+  input { margin-right: 10px; accent-color: #38bdf8; }
+  button {
+    width: 100%;
+    padding: 12px;
+    font: inherit;
+    font-weight: 600;
+    color: #0f172a;
+    background: #38bdf8;
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost {
+    margin-top: 10px;
+    background: transparent;
+    color: #e2e8f0;
+    border: 1px solid #475569;
+  }
+  .result { text-align: center; }
+  .score { font-size: 2.4rem; font-weight: 700; margin: 6px 0; color: #38bdf8; }
+  .detail { color: #94a3b8; margin-bottom: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Quiz Dasar HTML</h1>
+  <p class="sub" id="sub">6 pertanyaan · pilih satu jawaban</p>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="app"></div>
+</main>
+
+<script>
+const questions = [
+  { q: 'Apa arti singkatan HTML?', a: ['HyperText Markup Language', 'Home Tool Markup Language', 'Hyperlink Text Machine Language'], correct: 0, why: 'HTML = HyperText Markup Language, bahasa penanda untuk struktur halaman web.' },
+  { q: 'Tag mana yang membuat teks jadi paling besar dan penting?', a: ['<h6>', '<h1>', '<p>'], correct: 1, why: '<h1> adalah heading level tertinggi, <h6> yang terkecil.' },
+  { q: 'Atribut apa yang menampung URL tujuan pada <a>?', a: ['src', 'link', 'href'], correct: 2, why: 'href (hypertext reference) berisi alamat tujuan tautan. src dipakai <img>, <script>, dsb.' },
+  { q: 'Elemen mana yang benar untuk menampilkan gambar?', a: ['<img src="foto.jpg" alt="Foto">', '<image src="foto.jpg">', '<picture href="foto.jpg">'], correct: 0, why: '<img> adalah tag gambar; alt wajib untuk aksesibilitas.' },
+  { q: 'Di mana <meta charset="utf-8"> sebaiknya diletakkan?', a: ['Di dalam <body>', 'Di dalam <head>', 'Di akhir dokumen'], correct: 1, why: 'Metadata seperti charset, title, dan link stylesheet ada di dalam <head>.' },
+  { q: 'Apa fungsi atribut alt pada <img>?', a: ['Mengatur ukuran gambar', 'Menampilkan teks pengganti bila gambar gagal dimuat', 'Menyimpan gambar di server'], correct: 1, why: 'alt memberi deskripsi teks untuk pembaca layar dan saat gambar gagal dimuat.' }
+];
+
+const app = document.getElementById('app');
+const bar = document.getElementById('bar');
+const sub = document.getElementById('sub');
+let index = 0;
+let answers = [];
+
+function renderQuestion() {
+  const item = questions[index];
+  sub.textContent = 'Soal ' + (index + 1) + ' dari ' + questions.length;
+  bar.style.width = (index / questions.length * 100) + '%';
+
+  const fieldset = document.createElement('fieldset');
+  const legend = document.createElement('legend');
+  legend.textContent = item.q;
+  fieldset.appendChild(legend);
+
+  item.a.forEach((choice, i) => {
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'q';
+    input.value = String(i);
+    const span = document.createElement('span');
+    span.textContent = choice;
+    label.append(input, span);
+    fieldset.appendChild(label);
+  });
+
+  const next = document.createElement('button');
+  next.textContent = index === questions.length - 1 ? 'Lihat hasil' : 'Lanjut';
+  next.disabled = true;
+  next.addEventListener('click', () => {
+    const picked = fieldset.querySelector('input:checked');
+    if (!picked) return;
+    answers[index] = Number(picked.value);
+    index += 1;
+    if (index < questions.length) renderQuestion();
+    else renderResult();
+  });
+  fieldset.addEventListener('change', () => { next.disabled = false; });
+
+  app.replaceChildren(fieldset, next);
+}
+
+function renderResult() {
+  const score = answers.reduce((n, v, i) => n + (v === questions[i].correct ? 1 : 0), 0);
+  bar.style.width = '100%';
+  sub.textContent = 'Selesai';
+
+  const wrap = document.createElement('div');
+  wrap.className = 'result';
+  wrap.innerHTML = '<p class="detail">Skor kamu</p><p class="score">' + score + ' / ' + questions.length + '</p>' +
+    '<p class="detail">' + (score === questions.length ? 'Sempurna!' : score >= questions.length / 2 ? 'Bagus, hampir semua benar.' : 'Coba lagi, baca ulang dasarnya.') + '</p>';
+
+  const again = document.createElement('button');
+  again.textContent = 'Ulangi quiz';
+  again.addEventListener('click', () => {
+    index = 0;
+    answers = [];
+    renderQuestion();
+  });
+  wrap.appendChild(again);
+
+  const review = answers.map((v, i) =>
+    '<p style="text-align:left;margin:14px 0 0;color:' + (v === questions[i].correct ? '#4ade80' : '#f87171') + '">' +
+    (v === questions[i].correct ? '✓ ' : '✗ ') + questions[i].q + '<br><span style="color:#94a3b8;font-size:.875rem">' + questions[i].why + '</span></p>'
+  ).join('');
+  const reviewBox = document.createElement('div');
+  reviewBox.innerHTML = review;
+  wrap.appendChild(reviewBox);
+
+  app.replaceChildren(wrap);
+}
+
+renderQuestion();
+</script>
+</body>
+</html>
